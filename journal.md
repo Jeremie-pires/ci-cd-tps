@@ -13,3 +13,7 @@
 
 release 25, build (21) : Fatal error compiling: error: release version 25 not supported
 build (25) compile encore
+
+/version du jar : {"version":"0.1.0-SNAPSHOT"}
+upload sans fichier : No files were found with the provided path: nope/demo-cicd-*.jar. No artifacts will be uploaded.
+job vert, 0 artifact dans le run
