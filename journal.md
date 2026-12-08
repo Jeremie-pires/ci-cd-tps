@@ -17,3 +17,12 @@ build (25) compile encore
 /version du jar : {"version":"0.1.0-SNAPSHOT"}
 upload sans fichier : No files were found with the provided path: nope/demo-cicd-*.jar. No artifacts will be uploaded.
 job vert, 0 artifact dans le run
+
+
+## TP 08
+
+| Moment  | Tests | Couverture `Version` | Couverture `App` |
+| ------- | ----- | -------------------- | ---------------- |
+| étape 2 | 4     | 72 %                 | 0 %              |
+| étape 6 |       |                      |                  |
+| étape 8 |       |                      |                  |
