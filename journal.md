@@ -29,3 +29,6 @@ job vert, 0 artifact dans le run
 
 prédiction étape 7 : build rouge, Version a 75 % et le seuil est 80 %
 [WARNING] Rule violated for class org.sebsy.cicd.Version: instructions covered ratio is 0.75, but expected minimum is 0.80
+
+[ERROR] Low: Comparison of String objects using == or != in org.sebsy.cicd.App.health(HttpExchange) [org.sebsy.cicd.App] At App.java:[line 38] ES_COMPARING_STRINGS_WITH_EQ
+https://github.com/Jeremie-pires/ci-cd-tps/actions/runs/48264735107/job/148167148053
