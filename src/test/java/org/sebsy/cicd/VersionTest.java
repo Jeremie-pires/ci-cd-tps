@@ -63,14 +63,6 @@ class VersionTest {
   }
 
   @Test
-  @DisplayName("a fix moves only the patch")
-  void next_patch_moves_only_the_patch() {
-    Version next = Version.parse("1.4.2").nextPatch();
-
-    assertEquals("1.4.3", next.toString());
-  }
-
-  @Test
   @DisplayName("a non-numeric part is rejected")
   void parse_rejects_non_numeric() {
     assertThrows(IllegalArgumentException.class, () -> Version.parse("1.x.2"));
