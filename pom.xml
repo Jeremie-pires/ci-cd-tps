@@ -21,6 +21,8 @@
     <jar.version>3.5.1</jar.version>
     <shade.version>3.6.2</shade.version>
     <jacoco.version>0.8.15</jacoco.version>
+    <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
+    <spotbugs-plugin.version>4.10.4.1</spotbugs-plugin.version>
     <!-- Deliberately outdated: TP 10 needs a real CVE to find (Log4Shell). See the README. -->
     <log4j.version>2.14.1</log4j.version>
   </properties>
@@ -140,6 +142,39 @@
                 </rule>
               </rules>
             </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Static analysis gates: any Checkstyle warning or SpotBugs finding fails `verify`. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>${checkstyle-plugin.version}</version>
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <consoleOutput>true</consoleOutput>
+          <violationSeverity>warning</violationSeverity>
+        </configuration>
+        <executions>
+          <execution>
+            <id>checkstyle</id>
+            <phase>verify</phase>
+            <goals><goal>check</goal></goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>${spotbugs-plugin.version}</version>
+        <configuration>
+          <threshold>Low</threshold>
+        </configuration>
+        <executions>
+          <execution>
+            <id>spotbugs</id>
+            <phase>verify</phase>
+            <goals><goal>check</goal></goals>
           </execution>
         </executions>
       </plugin>
