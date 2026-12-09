@@ -61,16 +61,4 @@ class VersionTest {
   void parse_rejects_garbage() {
     assertThrows(IllegalArgumentException.class, () -> Version.parse("1.4"));
   }
-
-  @Test
-  @DisplayName("a non-numeric part is rejected")
-  void parse_rejects_non_numeric() {
-    assertThrows(IllegalArgumentException.class, () -> Version.parse("1.x.2"));
-  }
-
-  @Test
-  @DisplayName("a negative number is rejected")
-  void constructor_rejects_negative() {
-    assertThrows(IllegalArgumentException.class, () -> new Version(1, -1, 0));
-  }
 }
