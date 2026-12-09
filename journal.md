@@ -38,3 +38,16 @@ prédiction étape 18 : checks rouges, Version passe sous 80 %, bouton de fusion
 Some checks were not successful
 2 failing, 3 successful checks
 Merging is blocked due to failing merge requirements
+
+
+## TP 09
+
+| Mesure                                        | Valeur |
+| --------------------------------------------- | ------ |
+| taille de `demo-cicd:local` (étape 3)         | 443MB  |
+| taille de `maven:3.9-eclipse-temurin-25`      | 694MB  |
+| contexte avant `.dockerignore` (étape 5)      |        |
+| contexte après `.dockerignore`                |        |
+| premier build en CI (étape 7)                 |        |
+| second build en CI                            |        |
+| visibilité du paquet à sa création (étape 12) |        |
