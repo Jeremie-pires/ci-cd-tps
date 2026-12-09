@@ -12,6 +12,7 @@ jobs:
     permissions:
       contents: read
       checks: write
+      issues: write
     strategy:
       fail-fast: false
       matrix:
@@ -34,3 +35,11 @@ jobs:
           path: target/surefire-reports/*.xml
           reporter: java-junit
           use-actions-summary: 'false'
+      - if: failure() && github.ref == 'refs/heads/main' && matrix.java == '25'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >
+          gh issue create --repo "$GITHUB_REPOSITORY"
+          --title "main en échec : run $GITHUB_RUN_ID"
+          --body "Le build de main a échoué : $RUN_URL"
