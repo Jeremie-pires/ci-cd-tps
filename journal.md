@@ -38,3 +38,47 @@ prédiction étape 18 : checks rouges, Version passe sous 80 %, bouton de fusion
 Some checks were not successful
 2 failing, 3 successful checks
 Merging is blocked due to failing merge requirements
+
+
+## TP 09
+
+| Mesure                                        | Valeur |
+| --------------------------------------------- | ------ |
+| taille de `demo-cicd:local` (étape 3)         | 443MB  |
+| taille de `maven:3.9-eclipse-temurin-25`      | 694MB  |
+| contexte avant `.dockerignore` (étape 5)      | 14.74kB |
+| contexte après `.dockerignore`                | 14.74kB |
+| premier build en CI (étape 7)                 | 2m09s  |
+| second build en CI                            | 38s    |
+| visibilité du paquet à sa création (étape 12) |        |
+
+prédiction App.java : premier non CACHED = COPY src ./src, le go-offline reste en cache
+prédiction pom.xml : premier non CACHED = COPY pom.xml ., tout le reste rebuild dont le go-offline
+
+build après App.java :
+#9 [build 3/6] COPY pom.xml .
+#9 CACHED
+#10 [build 4/6] RUN mvn -B dependency:go-offline
+#10 CACHED
+#11 [build 5/6] COPY src ./src
+#11 DONE 0.0s
+#12 [build 6/6] RUN mvn -B clean package -DskipTests
+#12 DONE 5.1s
+
+build après pom.xml :
+#9 [build 3/6] COPY pom.xml .
+#9 DONE 0.0s
+#10 [build 4/6] RUN mvn -B dependency:go-offline
+#10 DONE 36.3s
+#11 [build 5/6] COPY src ./src
+#11 DONE 0.1s
+#12 [build 6/6] RUN mvn -B clean package -DskipTests
+#12 DONE 4.2s
+
+.dockerignore : contexte identique, BuildKit envoie déjà que pom.xml et src (les fichiers des COPY)
+
+smoke test rouge (HEALTH=down) :
+2026-12-09T13:52:45.7185835Z 95056b5d12395a238114662be1ccd90705cecfa46dca410dd2a2052dc5b8da57
+2026-12-09T13:53:01.0662240Z curl: (22) The requested URL returned error: 503
+2026-12-09T13:53:01.0812389Z ##[error]/health KO
+2026-12-09T13:53:01.0819064Z ##[error]Process completed with exit code 1.
