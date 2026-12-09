@@ -32,3 +32,9 @@ prédiction étape 7 : build rouge, Version a 75 % et le seuil est 80 %
 
 [ERROR] Low: Comparison of String objects using == or != in org.sebsy.cicd.App.health(HttpExchange) [org.sebsy.cicd.App] At App.java:[line 38] ES_COMPARING_STRINGS_WITH_EQ
 https://github.com/Jeremie-pires/ci-cd-tps/actions/runs/48264735107/job/148167148053
+
+prédiction étape 18 : checks rouges, Version passe sous 80 %, bouton de fusion bloqué par le ruleset
+écart : un seul test retiré laisse Version à 87,5 %, PR verte et fusionnable ; rouge seulement après avoir retiré les 3 tests de l'étape 8 (75 %)
+Some checks were not successful
+2 failing, 3 successful checks
+Merging is blocked due to failing merge requirements
