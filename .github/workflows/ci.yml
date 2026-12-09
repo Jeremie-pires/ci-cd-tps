@@ -33,3 +33,4 @@ jobs:
           name: Tests (JDK ${{ matrix.java }})
           path: target/surefire-reports/*.xml
           reporter: java-junit
+          use-actions-summary: 'false'
