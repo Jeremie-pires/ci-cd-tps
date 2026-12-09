@@ -46,8 +46,8 @@ Merging is blocked due to failing merge requirements
 | --------------------------------------------- | ------ |
 | taille de `demo-cicd:local` (étape 3)         | 443MB  |
 | taille de `maven:3.9-eclipse-temurin-25`      | 694MB  |
-| contexte avant `.dockerignore` (étape 5)      |        |
-| contexte après `.dockerignore`                |        |
+| contexte avant `.dockerignore` (étape 5)      | 14.74kB |
+| contexte après `.dockerignore`                | 14.74kB |
 | premier build en CI (étape 7)                 |        |
 | second build en CI                            |        |
 | visibilité du paquet à sa création (étape 12) |        |
@@ -74,3 +74,5 @@ build après pom.xml :
 #11 DONE 0.1s
 #12 [build 6/6] RUN mvn -B clean package -DskipTests
 #12 DONE 4.2s
+
+.dockerignore : contexte identique, BuildKit envoie déjà que pom.xml et src (les fichiers des COPY)
