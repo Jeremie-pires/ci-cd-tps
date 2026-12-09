@@ -9,6 +9,9 @@ jobs:
   build:
     name: build (${{ matrix.java }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
     strategy:
       fail-fast: false
       matrix:
@@ -24,3 +27,9 @@ jobs:
           name: demo-cicd-jar
           path: target/demo-cicd-*.jar
           if-no-files-found: error
+      - uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a  # v3.2.0
+        if: always()
+        with:
+          name: Tests (JDK ${{ matrix.java }})
+          path: target/surefire-reports/*.xml
+          reporter: java-junit
