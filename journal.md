@@ -48,8 +48,8 @@ Merging is blocked due to failing merge requirements
 | taille de `maven:3.9-eclipse-temurin-25`      | 694MB  |
 | contexte avant `.dockerignore` (étape 5)      | 14.74kB |
 | contexte après `.dockerignore`                | 14.74kB |
-| premier build en CI (étape 7)                 |        |
-| second build en CI                            |        |
+| premier build en CI (étape 7)                 | 2m09s  |
+| second build en CI                            | 38s    |
 | visibilité du paquet à sa création (étape 12) |        |
 
 prédiction App.java : premier non CACHED = COPY src ./src, le go-offline reste en cache
@@ -76,3 +76,9 @@ build après pom.xml :
 #12 DONE 4.2s
 
 .dockerignore : contexte identique, BuildKit envoie déjà que pom.xml et src (les fichiers des COPY)
+
+smoke test rouge (HEALTH=down) :
+2026-12-09T13:52:45.7185835Z 95056b5d12395a238114662be1ccd90705cecfa46dca410dd2a2052dc5b8da57
+2026-12-09T13:53:01.0662240Z curl: (22) The requested URL returned error: 503
+2026-12-09T13:53:01.0812389Z ##[error]/health KO
+2026-12-09T13:53:01.0819064Z ##[error]Process completed with exit code 1.
