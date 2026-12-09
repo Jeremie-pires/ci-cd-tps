@@ -24,5 +24,8 @@ job vert, 0 artifact dans le run
 | Moment  | Tests | Couverture `Version` | Couverture `App` |
 | ------- | ----- | -------------------- | ---------------- |
 | étape 2 | 4     | 72 %                 | 0 %              |
-| étape 6 |       |                      |                  |
-| étape 8 |       |                      |                  |
+| étape 6 | 7     | 75 %                 | 0 %              |
+| étape 8 | 10    | 96 %                 | 0 %              |
+
+prédiction étape 7 : build rouge, Version a 75 % et le seuil est 80 %
+[WARNING] Rule violated for class org.sebsy.cicd.Version: instructions covered ratio is 0.75, but expected minimum is 0.80
