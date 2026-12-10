@@ -15,7 +15,6 @@ jobs:
       contents: read
       packages: write
       security-events: write
-      actions: read
     steps:
       - uses: actions/checkout@v7
       - name: Image name
