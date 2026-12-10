@@ -89,3 +89,23 @@ ghcr.io/jeremie-pires/ci-cd-tps:sha-5853415
 main bougera à la prochaine fusion, sha-5853415 reste sur cette image
 
 pull sans login : {"status":"UP"} {"version":"0.1.0-SNAPSHOT"}
+
+## TP 10
+
+git ls-remote trivy-action v0.36.0 :
+a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8	refs/tags/v0.36.0
+ed142fd0673e97e23eac54620cfb913e5ce36c25	refs/tags/v0.36.0^{}
+le commit c'est la ligne ^{} (ed142fd), l'autre c'est l'objet tag annoté
+
+CVE la plus grave (scan rapport, exit-code 0) :
+│ org.apache.logging.log4j:log4j-core (app.jar) │ CVE-2021-44228 │ CRITICAL │ fixed  │ 2.14.1            │ 2.15.0, 2.3.1, 2.12.2 │ log4j-core: Remote code execution in Log4j 2.x when logs   │
+total : 6 HIGH/CRITICAL, 3 dans ubuntu 24.04 (libc-bin, libc6, locales) et 3 dans app.jar (log4j-core, 2 CRITICAL + 1 HIGH)
+
+prédiction après log4j 2.26.1 : toujours rouge, les 3 CVE libc de l'image ubuntu restent (le scan bloque sur tout)
+prédiction juste, reste après correction :
+│ libc-bin │ CVE-2026-136270 │ HIGH     │ fixed  │ 2.39-0ubuntu8.12  │ 2.39-0ubuntu8.13 │ The OUTPUT_CHARSET environment variable is not sanitized and │
+libc-bin, libc6, locales = système de l'image de base (ubuntu 24.04), pas mon code ni une dépendance
+
+SBOM (target/bom.json) :
+"purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.26.1?type=jar",
+2 composants (log4j-core, log4j-api), JUnit est absent car en <scope>test</scope> dans le pom.xml

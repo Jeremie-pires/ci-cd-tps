@@ -14,6 +14,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      security-events: write
     steps:
       - uses: actions/checkout@v7
       - name: Image name
@@ -34,6 +35,28 @@ jobs:
           curl -fsS http://localhost:8080/health | grep -q '"UP"' \
             || { docker logs app; echo "::error::/health KO"; exit 1; }
           docker rm -f app
+      - name: Trivy scan (os, report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:ci
+          vuln-type: os
+          exit-code: '0'
+          severity: 'HIGH,CRITICAL'
+          format: sarif
+          output: trivy-os.sarif
+          limit-severities-for-sarif: true
+      - name: Upload os report
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-os.sarif
+          category: trivy-os
+      - name: Trivy scan (library, blocking)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:ci
+          vuln-type: library
+          exit-code: '1'
+          severity: 'HIGH,CRITICAL'
       - if: github.event_name == 'push'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
