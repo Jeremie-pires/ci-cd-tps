@@ -105,3 +105,7 @@ prédiction après log4j 2.26.1 : toujours rouge, les 3 CVE libc de l'image ubun
 prédiction juste, reste après correction :
 │ libc-bin │ CVE-2026-136270 │ HIGH     │ fixed  │ 2.39-0ubuntu8.12  │ 2.39-0ubuntu8.13 │ The OUTPUT_CHARSET environment variable is not sanitized and │
 libc-bin, libc6, locales = système de l'image de base (ubuntu 24.04), pas mon code ni une dépendance
+
+SBOM (target/bom.json) :
+"purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.26.1?type=jar",
+2 composants (log4j-core, log4j-api), JUnit est absent car en <scope>test</scope> dans le pom.xml
