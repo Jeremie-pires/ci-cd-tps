@@ -100,3 +100,5 @@ le commit c'est la ligne ^{} (ed142fd), l'autre c'est l'objet tag annoté
 CVE la plus grave (scan rapport, exit-code 0) :
 │ org.apache.logging.log4j:log4j-core (app.jar) │ CVE-2021-44228 │ CRITICAL │ fixed  │ 2.14.1            │ 2.15.0, 2.3.1, 2.12.2 │ log4j-core: Remote code execution in Log4j 2.x when logs   │
 total : 6 HIGH/CRITICAL, 3 dans ubuntu 24.04 (libc-bin, libc6, locales) et 3 dans app.jar (log4j-core, 2 CRITICAL + 1 HIGH)
+
+prédiction après log4j 2.26.1 : toujours rouge, les 3 CVE libc de l'image ubuntu restent (le scan bloque sur tout)
