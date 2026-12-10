@@ -16,10 +16,15 @@ public record Version(int major, int minor, int patch) implements Comparable<Ver
     }
   }
 
-  /** Parses {@code 1.4.2}. Anything else is rejected rather than guessed. */
+  /**
+   * Parses {@code 1.4.2}, or a git tag such as {@code v1.4.2}. Anything else is rejected rather than
+   * guessed.
+   */
   public static Version parse(String raw) {
     Objects.requireNonNull(raw, "raw");
-    String[] parts = raw.strip().split("\\.");
+    String stripped = raw.strip();
+    String numbers = stripped.startsWith("v") ? stripped.substring(1) : stripped;
+    String[] parts = numbers.split("\\.");
     if (parts.length != 3) {
       throw new IllegalArgumentException("expected MAJOR.MINOR.PATCH, got: " + raw);
     }

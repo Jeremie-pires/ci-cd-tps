@@ -81,4 +81,18 @@ class VersionTest {
   void constructor_rejects_negative() {
     assertThrows(IllegalArgumentException.class, () -> new Version(1, -1, 0));
   }
+
+  @Test
+  @DisplayName("a git tag with a leading v is parsed")
+  void parse_accepts_a_tag() {
+    Version version = Version.parse("v0.1.1");
+
+    assertEquals("0.1.1", version.toString());
+  }
+
+  @Test
+  @DisplayName("only a single leading v is accepted")
+  void parse_rejects_double_prefix() {
+    assertThrows(IllegalArgumentException.class, () -> Version.parse("vv0.1.1"));
+  }
 }
