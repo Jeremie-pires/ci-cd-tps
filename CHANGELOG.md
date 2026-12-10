@@ -1,0 +1,18 @@
+# Changelog
+
+## [1.0.0](https://github.com/Jeremie-pires/ci-cd-tps/compare/v0.1.0...v1.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* replace next methods with bump ([#21](https://github.com/Jeremie-pires/ci-cd-tps/issues/21))
+
+### Features
+
+* accept a leading v when parsing a version ([#20](https://github.com/Jeremie-pires/ci-cd-tps/issues/20)) ([bd839ad](https://github.com/Jeremie-pires/ci-cd-tps/commit/bd839adf5f934572628a1d9ab08168e1fcf5f395))
+* replace next methods with bump ([#21](https://github.com/Jeremie-pires/ci-cd-tps/issues/21)) ([69954c1](https://github.com/Jeremie-pires/ci-cd-tps/commit/69954c1398d632813d90cdeb6bf97de020be6650))
+
+
+### Bug Fixes
+
+* reject out of range port ([#18](https://github.com/Jeremie-pires/ci-cd-tps/issues/18)) ([2aeef1a](https://github.com/Jeremie-pires/ci-cd-tps/commit/2aeef1affc9ac4149afadfac788bd33c6ade3ef8))
