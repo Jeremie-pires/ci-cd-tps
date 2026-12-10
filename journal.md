@@ -109,3 +109,29 @@ libc-bin, libc6, locales = système de l'image de base (ubuntu 24.04), pas mon c
 SBOM (target/bom.json) :
 "purl" : "pkg:maven/org.apache.logging.log4j/log4j-core@2.26.1?type=jar",
 2 composants (log4j-core, log4j-api), JUnit est absent car en <scope>test</scope> dans le pom.xml
+
+## TP 11
+
+| PR fusionnée | Version attendue (heure) | Version proposée |
+| ------------ | ------------------------ | ---------------- |
+| `fix: reject out of range port` | 0.1.1 (10:46) — un fix bouge juste le patch | 0.1.1 (PR #19) |
+| `feat: accept a leading v when parsing a version` | 0.2.0 (10:52) — feat bouge le minor, patch à 0 | 0.2.0 (PR #19) |
+| `feat!: replace next methods with bump` | 1.0.0 (10:58) — breaking = major, même en 0.x | 1.0.0 (PR #19) |
+
+checks release PR #19 (12:30) : 1 seul, SonarCloud Code Analysis, aucun build ni image
+si je la ferme et rouvre : j'en attends 7 comme mes autres PR (build x2, tests x2, image, trivy, sonar)
+constaté après réouverture : 7, prédiction juste
+
+tag : v1.0.0
+# Changelog
+
+## [1.0.0](https://github.com/Jeremie-pires/ci-cd-tps/compare/v0.1.0...v1.0.0) (2026-12-10)
+image.yml pas lancé sur le tag v1.0.0, seulement sur le push main de la fusion (et il n'écoute pas encore les tags)
+tag poussé par le job release avec le GITHUB_TOKEN, donc aucun autre workflow ne se réveille
+
+release à la main v0.0.1-test : image.yml lancé sur le tag (mon jeton), image 0.0.1-test publiée
+## What's Changed
+* fix: reject a trailing dot in a version by @Jeremie-pires in https://github.com/Jeremie-pires/ci-cd-tps/pull/26
+* chore(main): release 1.0.2 by @github-actions[bot] in https://github.com/Jeremie-pires/ci-cd-tps/pull/27
+le CHANGELOG a en plus le numéro calculé + la date, et range par type (Bug Fixes) avec le lien du commit
+les notes listent juste les PR, la PR de release comprise, sans tri ni version calculée
