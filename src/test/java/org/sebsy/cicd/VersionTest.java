@@ -23,7 +23,7 @@ class VersionTest {
   @Test
   @DisplayName("a feature resets the patch")
   void next_minor_resets_the_patch() {
-    Version next = Version.parse("1.4.2").nextMinor();
+    Version next = Version.parse("1.4.2").bump(Version.Change.MINOR);
 
     assertEquals("1.5.0", next.toString());
   }
@@ -31,7 +31,7 @@ class VersionTest {
   @Test
   @DisplayName("a breaking change resets the minor and the patch")
   void next_major_resets_minor_and_patch() {
-    Version next = Version.parse("1.4.2").nextMajor();
+    Version next = Version.parse("1.4.2").bump(Version.Change.MAJOR);
 
     assertEquals("2.0.0", next.toString());
   }
@@ -65,7 +65,7 @@ class VersionTest {
   @Test
   @DisplayName("a fix moves only the patch")
   void next_patch_moves_only_the_patch() {
-    Version next = Version.parse("1.4.2").nextPatch();
+    Version next = Version.parse("1.4.2").bump(Version.Change.PATCH);
 
     assertEquals("1.4.3", next.toString());
   }
@@ -94,5 +94,11 @@ class VersionTest {
   @DisplayName("only a single leading v is accepted")
   void parse_rejects_double_prefix() {
     assertThrows(IllegalArgumentException.class, () -> Version.parse("vv0.1.1"));
+  }
+
+  @Test
+  @DisplayName("a bump needs a kind of change")
+  void bump_rejects_null() {
+    assertThrows(NullPointerException.class, () -> Version.parse("1.4.2").bump(null));
   }
 }
