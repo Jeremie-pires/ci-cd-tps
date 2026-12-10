@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/Jeremie-pires/ci-cd-tps/compare/v1.0.0...v1.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* explain a non numeric port ([#23](https://github.com/Jeremie-pires/ci-cd-tps/issues/23)) ([28a9aca](https://github.com/Jeremie-pires/ci-cd-tps/commit/28a9aca59fcc32ac11ca8a65915908235e7c31fa))
+
 ## [1.0.0](https://github.com/Jeremie-pires/ci-cd-tps/compare/v0.1.0...v1.0.0) (2026-12-10)
 
 
