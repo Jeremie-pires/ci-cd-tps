@@ -1,0 +1,3 @@
+# libc de l'image de base eclipse-temurin:25-jre-noble, corrigé dans 2.39-0ubuntu8.13 :
+# disparaît quand l'image de base sera reconstruite. Ajouté le 2026-12-10, à revoir avant expiration.
+CVE-2026-136270 exp:2027-01-10
