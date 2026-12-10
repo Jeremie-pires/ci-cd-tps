@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.3](https://github.com/Jeremie-pires/ci-cd-tps/compare/v1.0.2...v1.0.3) (2026-12-10)
+
+
+### Documentation
+
+* journal tp 11 ([#28](https://github.com/Jeremie-pires/ci-cd-tps/issues/28)) ([49a8c98](https://github.com/Jeremie-pires/ci-cd-tps/commit/49a8c987e0f22e5bb47b06012d6313b71028b893))
+
 ## [1.0.2](https://github.com/Jeremie-pires/ci-cd-tps/compare/v1.0.1...v1.0.2) (2026-12-10)
 
 
