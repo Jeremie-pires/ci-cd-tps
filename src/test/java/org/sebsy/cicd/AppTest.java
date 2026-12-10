@@ -31,4 +31,13 @@ class AppTest {
   void port_rejects_zero() {
     assertThrows(IllegalArgumentException.class, () -> App.port("0"));
   }
+
+  @Test
+  @DisplayName("a non-numeric PORT is rejected with a clear message")
+  void port_rejects_non_numeric() {
+    IllegalArgumentException e =
+        assertThrows(IllegalArgumentException.class, () -> App.port("http"));
+
+    assertEquals("PORT must be a number, got: http", e.getMessage());
+  }
 }
