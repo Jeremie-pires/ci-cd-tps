@@ -23,7 +23,7 @@
     <cyclonedx.version>2.9.3</cyclonedx.version>
     <jacoco.version>0.8.15</jacoco.version>
     <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
-    <spotbugs-plugin.version>4.10.4.1</spotbugs-plugin.version>
+    <spotbugs-plugin.version>4.10.5.0</spotbugs-plugin.version>
     <!-- Deliberately outdated: TP 10 needs a real CVE to find (Log4Shell). See the README. -->
     <log4j.version>2.26.1</log4j.version>
   </properties>
