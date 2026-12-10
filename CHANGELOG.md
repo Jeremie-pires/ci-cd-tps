@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/Jeremie-pires/ci-cd-tps/compare/v1.0.1...v1.0.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* reject a trailing dot in a version ([#26](https://github.com/Jeremie-pires/ci-cd-tps/issues/26)) ([8e4ed05](https://github.com/Jeremie-pires/ci-cd-tps/commit/8e4ed0593db45527b6070f1690b7fe9ddb4cc777))
+
 ## [1.0.1](https://github.com/Jeremie-pires/ci-cd-tps/compare/v1.0.0...v1.0.1) (2026-12-10)
 
 
