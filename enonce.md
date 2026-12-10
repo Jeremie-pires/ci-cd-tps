@@ -1,166 +1,143 @@
-# TP 09 — Image Docker → GHCR
+# TP 10 — Sécurité : Trivy, épinglage & SBOM
 
-> Module CI/CD — Git, GitHub Actions & Docker · Durée estimée : 1h30 · Niveau : avancé
+> Module CI/CD — Git, GitHub Actions & Docker · Durée estimée : 1h · Niveau : avancé
 
 ## Objectifs d'apprentissage
 
 À l'issue de ce TP, vous êtes capable de :
 
-- écrire un `Dockerfile` multi-étage qui ne livre que le nécessaire, et qui ne tourne pas en root ;
-- ordonner les instructions pour que le cache de couches serve à quelque chose ;
-- construire l'image dans la CI, la démarrer et vérifier qu'elle répond avant de la publier ;
-- publier sur GHCR avec des tags qui disent ce que l'image contient.
+- scanner une image et des dépendances, et faire échouer le pipeline sur `HIGH` et `CRITICAL` ;
+- distinguer ce qui se corrige (votre dépendance) de ce qui se subit (l'image de base) ;
+- épingler une action par SHA et expliquer contre quoi cela protège ;
+- produire un SBOM et dire à quelle question il répond.
 
 ## Contexte
 
-Le jar du TP 07 suppose un JDK installé, une variable d'environnement bien mise et un `java` dans
-le `PATH`. L'image, elle, embarque son exécution : c'est l'unité qu'on déploie, qu'on scanne au
-TP 10 et qu'on fait revenir en arrière au TP 12.
+Votre image du TP 09 embarque une bibliothèque de journalisation vieille de cinq ans. Personne ne
+l'a remarqué : elle compile, les tests passent, l'image démarre. Log4Shell (CVE-2021-44228,
+décembre 2021) a été exploité de cette façon : dans des dépendances que personne ne relisait.
 
 ## Prérequis
 
-- TP 08 terminé.
-- Docker fonctionnel sur votre poste (`docker run --rm hello-world`) pour les étapes 2 à 5 et 12 :
-  la prédiction de cache et les mesures se font sur votre machine. La partie CI (étapes 6 à 11) n'en
-  a pas besoin. Sur un poste d'école sans Docker, faites la partie locale en binôme sur un poste qui
-  l'a. Docker absent de votre poste, ou une commande `docker` qui échoue : voir `ANNEXE-DOCKER.md`,
-  jointe à l'archive de ce TP (installation, réglages, messages d'erreur courants).
+- TP 09 terminé : image publiée sur GHCR.
+- Le projet de départ n'a pas été mis à jour : `log4j-core` y est figé en 2.14.1. C'est voulu.
 
 ## Instructions
 
-Ce TP demande quatre notes dans `journal.md`, à la racine du dépôt comme aux TP précédents. Dans
-chacune, vous écrivez trois lignes au plus : la prédiction, ce que la consigne demande de noter, et
-l'écart en une phrase si la prédiction était fausse ; ce que vous collez ne compte pas. Un tableau
-compte pour une note. Des puces suffisent : la rédaction n'est pas jugée.
+Ce TP demande quatre notes dans `journal.md`, à la racine du dépôt. Dans chacune, vous écrivez trois
+lignes au plus : la prédiction, ce que la consigne demande de noter, et l'écart en une phrase si la
+prédiction était fausse ; ce que vous collez ne compte pas. Des puces suffisent : la rédaction n'est
+pas jugée.
 
-### 1 — L'image, en local (25 min)
+### 1 — Le scan qui trouve (20 min)
 
-1. Écrivez un `Dockerfile` à deux étages, à la racine du dépôt :
-   - étage `build` sur `maven:3.9-eclipse-temurin-25`, qui copie d'abord `pom.xml`, lance
-     `mvn -B dependency:go-offline`, puis copie `src` et lance `mvn -B clean package -DskipTests` ;
-   - étage final sur `eclipse-temurin:25-jre-noble`, qui copie **le jar autonome**
-     (`demo-cicd-*.jar`, pas `original-*.jar`), passe en utilisateur `1000:1000` et lance
-     `java -jar`.
-2. Construisez (`docker build -t demo-cicd:local .`), lancez (`docker run --rm -p 8080:8080
-   demo-cicd:local`), appelez `/health` et `/version` : vérifiez que `/health` répond `UP`.
-3. Copiez ce tableau dans `journal.md` ; il se remplit aux étapes 3, 5, 7 et 12. Relevez d'abord
-   les tailles avec `docker images` : votre image finale, puis `maven:3.9-eclipse-temurin-25`.
+1. Ajoutez au workflow d'image une étape `aquasecurity/trivy-action` qui scanne l'image
+   construite, en mode rapport d'abord : `exit-code: '0'`, `severity: 'HIGH,CRITICAL'`. Placez-la
+   **entre le smoke test et le login** : comme au TP 09, ce qui échoue avant le push n'atteint pas
+   le registre, et une image porteuse d'une CVE critique n'a rien à y faire.
 
-   ```markdown
-   | Mesure                                        | Valeur |
-   | --------------------------------------------- | ------ |
-   | taille de `demo-cicd:local` (étape 3)         |        |
-   | taille de `maven:3.9-eclipse-temurin-25`      |        |
-   | contexte avant `.dockerignore` (étape 5)      |        |
-   | contexte après `.dockerignore`                |        |
-   | premier build en CI (étape 7)                 |        |
-   | second build en CI                            |        |
-   | visibilité du paquet à sa création (étape 12) |        |
+   Référencez l'action par **SHA de commit**, pas par tag ; la partie 3 dit pourquoi. Trouvez
+   ce SHA vous-même :
+
+   ```bash
+   git ls-remote --tags https://github.com/aquasecurity/trivy-action 'v0.36.0*'
    ```
 
-4. **Prédiction, puis mesure.** Modifiez une ligne de `App.java`. Avant de relancer le build, notez
-   la première instruction du `Dockerfile` qui ne sera plus `CACHED` ; faites la même prédiction
-   pour une modification de `pom.xml`. Relancez le build, puis modifiez `pom.xml` et relancez-le
-   encore ; collez pour chacun les lignes `[build …]` de la sortie. <details> <summary>Après votre
-   mesure seulement : la règle du cache</summary>
-
-Docker relit les instructions de haut en bas et réutilise une couche tant que ni l'instruction ni
-les fichiers qu'elle copie n'ont changé. À la première différence, il reconstruit cette couche et
-toutes celles du dessous.
-</details>
-
-5. Ajoutez un `.dockerignore` (au minimum `target/`, `.git/`). Reconstruisez et reportez dans le
-   tableau ce que le contexte de build pèse avant et après (ligne « transferring context »).
-
-### 2 — L'image dans la CI (25 min)
-
-6. Créez `.github/workflows/image.yml`, déclenché sur `push` vers `main` **et** sur `pull_request`,
-   avec `permissions: { contents: read }` en tête comme au TP 07. Depuis le ruleset du TP 08, rien
-   n'arrive sur `main` sans PR : c'est sur la PR que vous verrez le job tourner pendant tout ce TP.
-   Seul le `push` sur `main` publiera (étape 10). Calculez d'abord le nom de l'image, **en
-   minuscules** : Docker refuse un nom d'image qui contient une majuscule, et `github.repository`
-   reprend la casse de votre compte (`Jean-Dupont/demo-cicd`).
+   La commande rend deux lignes. Collez-les dans `journal.md` et notez laquelle désigne le commit.
+   Écrivez ensuite l'étape sous cette forme :
 
    ```yaml
-   - name: Image name
-     run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+   - uses: aquasecurity/trivy-action@<sha40>  # v0.36.0
+   ```
+2. Lisez la sortie. Collez dans `journal.md` **la ligne complète** de la CVE la plus grave
+   (identifiant, paquet, version installée, version corrigée), et notez le nombre total de
+   vulnérabilités que Trivy annonce.
+3. Passez le scan en bloquant (`exit-code: '1'`) et vérifiez, sur la PR, que le job devient rouge
+   avant le login : `log4j-core` 2.14.1 est toujours là. Cette PR ne se fusionne pas tant que le
+   scan est rouge, et c'est le but.
+
+### 2 — Corriger ce qui est à vous (15 min)
+
+4. Montez `log4j-core` et `log4j-api` à la version courante de la branche 2 dans `pom.xml`.
+   Relancez `mvn -B verify` en local, puis poussez.
+5. **Prédiction**, avant que le scan finisse : repassera-t-il au vert ? Si des vulnérabilités
+   subsistent, collez leurs lignes dans `journal.md` et notez à quel composant elles
+   appartiennent : votre code, une dépendance transitive, ou le système de l'image de base.
+6. Séparez les deux périmètres : un scan `vuln-type: library` bloquant (vos dépendances) et un
+   scan `vuln-type: os` non bloquant qui publie un rapport.
+7. Créez un `.trivyignore` avec une CVE, écrite comme le montre la page du support « Une
+   dérogation se justifie et se date ». Relancez, vérifiez que la CVE a quitté le rapport, puis
+   **supprimez** le fichier.
+
+### 3 — Épingler la chaîne (15 min)
+
+8. Le 19 mars 2026, d'après l'avis de sécurité publié par le projet sur GitHub, 76 des 77 tags de
+   `aquasecurity/trivy-action` ont été déplacés vers un commit malveillant qui volait les secrets
+   des workflows. Tout pipeline en `@master` ou `@v0` a exécuté ce code ; le vôtre, épinglé depuis
+   l'étape 1, non. Épinglez maintenant de la même façon, SHA de commit et tag en commentaire,
+   **toutes les actions tierces** de vos workflows (`docker/*`, `dorny/*`…). Les actions publiées
+   par GitHub lui-même (`actions/*`, `github/*`) peuvent rester sur leur tag majeur : leur éditeur
+   est celui de la plateforme qui exécute déjà votre pipeline.
+
+   ```text
+   uses: …@v0.36.0            uses: …@<sha40>  # v0.36.0
+        │                           │
+        ▼                           ▼
+   tag ──► commit A           commit A (le nom EST l'empreinte du contenu)
+   tag ──► commit X  (déplacé par l'attaquant : même nom, autre code)
    ```
 
-   Les étapes suivantes lisent `${{ env.IMAGE }}`. Construisez ensuite l'image avec
-   `docker/setup-buildx-action@v4` et `docker/build-push-action@v7`, sans publier
-   (`push: false`, `load: true`, `tags: ${{ env.IMAGE }}:ci`).
-7. Ajoutez le cache de build (`cache-from: type=gha`, `cache-to: type=gha,mode=max`). Poussez deux
-   fois sur la branche de votre PR et reportez les deux durées dans le tableau.
+9. Activez Dependabot sur les actions : créez `.github/dependabot.yml` avec les écosystèmes
+   `github-actions` et `maven`, en hebdomadaire. Vérifiez qu'une PR arrive ou,
+   à défaut, que l'onglet Insights → Dependency graph le reconnaît.
+10. Relisez vos workflows (`grep -n 'uses:' .github/workflows/*.yml`) : chaque action tierce porte
+    un SHA de 40 caractères et son tag en commentaire ; seules `actions/*` et `github/*` gardent un
+    tag.
 
-### 3 — Vérifier avant de publier (20 min)
+### 4 — Le SBOM (10 min)
 
-L'ordre des étapes du job est la leçon de cette partie :
-
-```text
-build (load, sans push) ─► smoke test ─► login GHCR ─► build + push
-                               │
-                               └─ rouge : le job s'arrête ici, rien n'est publié
-```
-
-8. Ajoutez une étape qui démarre le conteneur construit et vérifie qu'il répond :
-
-   ```yaml
-   - name: Smoke test
-     run: |
-       docker run -d --name app -p 8080:8080 "$IMAGE:ci"
-       for i in $(seq 1 15); do curl -fs localhost:8080/health && break || sleep 1; done
-       curl -fsS http://localhost:8080/health | grep -q '"UP"' \
-         || { docker logs app; echo "::error::/health KO"; exit 1; }
-       docker rm -f app
-   ```
-
-   `-S` affiche l'erreur de `curl` malgré `-s`, et la branche `||` vide les journaux du conteneur
-   puis arrête le job. Sans elle, l'étape échoue en silence, sur le seul code de retour de `grep`.
-
-9. Faites échouer ce test volontairement (`HEALTH=down` passé au `docker run`), sur une branche
-   et sa PR, que vous ne fusionnerez pas. Vérifiez que le job devient rouge au smoke test et que
-   rien ne s'exécute après lui : c'est derrière ce point d'arrêt que la publication viendra à
-   l'étape 10. Collez dans `journal.md` les dernières lignes du log de l'étape, telles quelles.
-   Revenez ensuite à `HEALTH` par défaut.
-
-### 4 — Publier sur GHCR (20 min)
-
-10. Ajoutez la publication. Le job prend `permissions: { contents: read, packages: write }` :
-    `packages: write` est le droit de pousser sur GHCR, et c'est le seul que ce job ajoute.
-    Puis `docker/login-action@v4` sur `ghcr.io` avec `${{ secrets.GITHUB_TOKEN }}` (aucun PAT),
-    `docker/metadata-action@v6` pour les tags (`images: ${{ env.IMAGE }}`), et `push: true`.
-    Le login et le build qui publie portent `if: github.event_name == 'push'` : une PR construit
-    et teste l'image, seul `main` la publie. Fusionnez la PR pour voir la publication.
-11. Ouvrez l'onglet Packages du dépôt et collez dans `journal.md` les tags présents. Notez lequel
-    désignera une autre image après votre prochaine fusion sur `main`.
-12. Un paquet GHCR peut naître **privé**, même publié depuis un dépôt public. Ouvrez-le (onglet
-    Packages, puis le paquet) et lisez sa visibilité ; si elle est privée, passez-la en public :
-    Package settings → Danger Zone → Change visibility. Tirez ensuite votre image sur votre poste,
-    sans `docker login` (`docker pull ghcr.io/<compte-en-minuscules>/<dépôt>:<tag>`), lancez-la,
-    appelez `/version`. Reportez dans le tableau la visibilité que vous avez trouvée.
+11. Ajoutez le plugin CycloneDX au `pom.xml` (`org.cyclonedx:cyclonedx-maven-plugin`, version
+    2.9.3), lié à la phase `package`. Lancez `mvn -B package` et ouvrez `target/bom.json`.
+12. Retrouvez-y `log4j-core` et sa version. Publiez le fichier en
+    artifact **du workflow `ci.yml`** : c'est lui qui lance Maven sur le runner. Le workflow d'image
+    construit dans BuildKit et n'a pas de `target/` à publier : l'y brancher donnerait un job rouge
+    à tous les coups. Dans `ci.yml`, publiez-le depuis la seule branche 25 de la matrice
+    (`if: matrix.java == '25'`), pour la même raison qu'au TP 07 : deux artifacts d'un run ne
+    peuvent pas porter le même nom. Le SBOM est produit ici ; le TP 11 l'attache à la release.
+13. Le support dit que le SBOM répond à « qu'y a-t-il dans ce que je livre ? ». Collez dans
+    `journal.md` la ligne `purl` de `log4j-core` dans `bom.json`, notez combien de composants votre
+    livraison contient, et ce qui, dans votre `pom.xml`, en écarte JUnit.
 
 <details>
-<summary>Indice — `COPY --from=build /app/target/*.jar app.jar` échoue</summary>
+<summary>Indice — l'envoi du rapport SARIF échoue sur « Resource not accessible by integration »</summary>
 
-Le dossier `target/` contient **deux** jars depuis que le projet produit un jar autonome. Une copie
-vers un fichier unique refuse deux sources : nommez le jar attendu
-(`demo-cicd-*.jar`), celui qui embarque les dépendances.
+`upload-sarif` écrit dans l'onglet Security : le job doit ajouter `security-events: write` à ses
+permissions, à côté de `contents: read` et `packages: write`.
+</details>
+
+<details>
+<summary>Indice — Trivy ne trouve rien du tout</summary>
+
+Vérifiez que vous scannez bien **l'image construite** (`image-ref`) et non le dépôt (`scan-type:
+fs`). Et que l'image a été chargée dans le démon local (`load: true`) avant l'étape de scan.
 </details>
 
 ## Livrables
 
-- Le dépôt avec `Dockerfile`, `.dockerignore`, `.github/workflows/image.yml`, et une image publiée
-  sur GHCR portant au moins un tag de SHA.
-- `journal.md`, à la racine du dépôt, quatre notes : le tableau des étapes 3, 5, 7 et 12 ; vos
-  deux prédictions de cache et les lignes collées (étape 4) ; la fin du log du smoke test rouge
-  (étape 9) ; les tags collés et celui qui bougera (étape 11).
+- Le dépôt : scan bloquant sur les dépendances, scan OS en rapport, toutes les actions tierces
+  épinglées par SHA, `dependabot.yml`, SBOM produit et publié en artifact.
+- `journal.md`, à la racine du dépôt, quatre notes : les deux lignes de `git ls-remote` et
+  celle du commit (étape 1) ; la ligne de CVE collée et le total (étape 2) ; votre prédiction et
+  ce qui subsiste après correction (étape 5) ; la ligne `purl`, le nombre de composants du SBOM
+  et ce qui écarte JUnit (étape 13).
 
-**Terminé quand** : `docker pull` de votre image, sans authentification, depuis une autre machine,
-démarre un service qui répond `{"status":"UP"}`, et le tableau de `journal.md` est rempli.
+**Terminé quand** : le pipeline est vert **après** correction, et qu'un retour à `log4j-core`
+2.14.1, sur une PR que vous ne fusionnez pas, fait repasser le job au rouge avant toute
+publication. Vérifiez-le : c'est la preuve que la barrière refuse.
 
 ## Pour aller plus loin (optionnel)
 
-- Passez l'étage final sur une image `distroless`. Qu'est-ce qui cesse de fonctionner, et pourquoi
-  est-ce plutôt une bonne nouvelle ?
-- Ajoutez un service Postgres au job (`services: postgres:18`) et écrivez un test d'intégration qui
-  s'y connecte : c'est la forme qu'aura votre projet d'études.
+- Comparez le SBOM de CycloneDX avec celui que produit Trivy (`format: cyclonedx`). Que voit l'un
+  que l'autre ignore ?
+- Cherchez la date de publication de la CVE que vous avez corrigée et celle de la version qui la
+  corrige. Combien de temps s'est-il écoulé ?
