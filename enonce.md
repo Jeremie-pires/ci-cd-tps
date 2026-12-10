@@ -1,4 +1,4 @@
-# TP 10 — Sécurité : Trivy, épinglage & SBOM
+# TP 11 — Release automatisée
 
 > Module CI/CD — Git, GitHub Actions & Docker · Durée estimée : 1h · Niveau : avancé
 
@@ -6,138 +6,221 @@
 
 À l'issue de ce TP, vous êtes capable de :
 
-- scanner une image et des dépendances, et faire échouer le pipeline sur `HIGH` et `CRITICAL` ;
-- distinguer ce qui se corrige (votre dépendance) de ce qui se subit (l'image de base) ;
-- épingler une action par SHA et expliquer contre quoi cela protège ;
-- produire un SBOM et dire à quelle question il répond.
+- brancher release-please sur un projet Maven et lire la Release PR qu'il maintient ;
+- faire la chaîne complète : Conventional Commits → version calculée → tag → GitHub Release →
+  CHANGELOG ;
+- taguer l'image Docker avec la version publiée, et non avec un SHA de plus ;
+- expliquer pourquoi un tag créé par un workflow ne déclenche pas un autre workflow, et contourner
+  cette limite ;
+- produire une release à la main quand l'automatisation est en panne.
 
 ## Contexte
 
-Votre image du TP 09 embarque une bibliothèque de journalisation vieille de cinq ans. Personne ne
-l'a remarqué : elle compile, les tests passent, l'image démarre. Log4Shell (CVE-2021-44228,
-décembre 2021) a été exploité de cette façon : dans des dépendances que personne ne relisait.
+Jusqu'ici vos images portent des empreintes de commit. Personne ne sait dire ce que contient
+`ghcr.io/…:sha-9f3c2a1` ni si elle est plus récente que celle d'hier. La version est le nom que
+prend un état du code quand on décide qu'il sort.
 
 ## Prérequis
 
-- TP 09 terminé : image publiée sur GHCR.
-- Le projet de départ n'a pas été mis à jour : `log4j-core` y est figé en 2.14.1. C'est voulu.
+- La CLI `gh` installée et connectée (`gh auth status`) : l'étape 13 publie depuis votre poste.
+- TP 10 terminé : `image.yml` construit, scanne et publie l'image ; le SBOM `target/bom.json` est
+  produit à la phase `package`.
+- Le ruleset de `main` est en place depuis le TP 08 : PR obligatoire, checks `build (21)` et
+  `build (25)` exigés. Vous ne poussez donc plus rien directement sur `main` : chaque commit des
+  étapes ci-dessous arrive par une PR fusionnée en squash.
+- Dans Settings → General → Pull Requests : **« Allow squash merging » activé**, les deux autres
+  modes désactivés, et son **« Default commit message » réglé sur « Pull request title »**. Sans ce
+  second réglage, une PR d'un seul commit arrive sur `main` sous le titre de ce commit, pas sous
+  celui de la PR.
+- Dans Settings → Actions → General : « Allow GitHub Actions to create and approve pull
+  requests » coché. Sans lui, release-please ne peut pas ouvrir sa PR.
 
 ## Instructions
 
-Ce TP demande quatre notes dans `journal.md`, à la racine du dépôt. Dans chacune, vous écrivez trois
-lignes au plus : la prédiction, ce que la consigne demande de noter, et l'écart en une phrase si la
-prédiction était fausse ; ce que vous collez ne compte pas. Des puces suffisent : la rédaction n'est
-pas jugée.
+Ce TP demande quatre notes dans `journal.md`. Dans chacune, vous écrivez trois lignes au plus : la
+prédiction, ce que la consigne demande de noter, et l'écart en une phrase si la prédiction était
+fausse ; ce que vous collez ne compte pas. Un tableau compte pour une note. Des puces suffisent : la
+rédaction n'est pas jugée.
 
-### 1 — Le scan qui trouve (20 min)
+### 1 — Pourquoi le squash, d'abord (10 min)
 
-1. Ajoutez au workflow d'image une étape `aquasecurity/trivy-action` qui scanne l'image
-   construite, en mode rapport d'abord : `exit-code: '0'`, `severity: 'HIGH,CRITICAL'`. Placez-la
-   **entre le smoke test et le login** : comme au TP 09, ce qui échoue avant le push n'atteint pas
-   le registre, et une image porteuse d'une CVE critique n'a rien à y faire.
+1. Regardez `git log --oneline main` : les messages qui s'y trouvent sont ceux que l'outil va lire.
+2. Repérez ceux qui ne commencent pas par un type (`feat:`, `fix:`, `ci:`…), et les « Merge pull
+   request #… » s'il y en a. La diapo « Toute la chaîne repose sur le squash » dit ce que l'outil
+   tirerait de tels messages. C'est pour eux que l'étape 3 pose `bootstrap-sha` : l'outil ne lira
+   que ce qui vient après.
 
-   Référencez l'action par **SHA de commit**, pas par tag ; la partie 3 dit pourquoi. Trouvez
-   ce SHA vous-même :
+### 2 — La Release PR (15 min)
 
-   ```bash
-   git ls-remote --tags https://github.com/aquasecurity/trivy-action 'v0.36.0*'
+3. Créez trois fichiers dans une même PR, intitulée `ci: …` (un type que release-please ignore).
+
+   `release-please-config.json`, à la racine :
+
+   ```json
+   {
+     "packages": { ".": { "release-type": "maven", "skip-snapshot": true } },
+     "bootstrap-sha": "<SHA de main au moment où vous ouvrez cette PR>"
+   }
    ```
 
-   La commande rend deux lignes. Collez-les dans `journal.md` et notez laquelle désigne le commit.
-   Écrivez ensuite l'étape sous cette forme :
+   `.release-please-manifest.json`, à la racine : `{ ".": "0.1.0" }`.
+
+   Sans ces deux fichiers, release-please ne connaît aucune release précédente : il lit tout
+   l'historique depuis le premier commit et propose `1.0.0` d'emblée. Le manifeste lui donne le
+   point de départ (`0.1.0`) et `bootstrap-sha` la borne de l'historique à lire.
+   `skip-snapshot` évite une seconde PR « SNAPSHOT » après chaque release, propre aux projets Maven.
+
+   Puis `.github/workflows/release.yml`, déclenché sur `push` vers `main` :
 
    ```yaml
-   - uses: aquasecurity/trivy-action@<sha40>  # v0.36.0
-   ```
-2. Lisez la sortie. Collez dans `journal.md` **la ligne complète** de la CVE la plus grave
-   (identifiant, paquet, version installée, version corrigée), et notez le nombre total de
-   vulnérabilités que Trivy annonce.
-3. Passez le scan en bloquant (`exit-code: '1'`) et vérifiez, sur la PR, que le job devient rouge
-   avant le login : `log4j-core` 2.14.1 est toujours là. Cette PR ne se fusionne pas tant que le
-   scan est rouge, et c'est le but.
+   permissions:
+     contents: read                # par défaut, rien en écriture
 
-### 2 — Corriger ce qui est à vous (15 min)
-
-4. Montez `log4j-core` et `log4j-api` à la version courante de la branche 2 dans `pom.xml`.
-   Relancez `mvn -B verify` en local, puis poussez.
-5. **Prédiction**, avant que le scan finisse : repassera-t-il au vert ? Si des vulnérabilités
-   subsistent, collez leurs lignes dans `journal.md` et notez à quel composant elles
-   appartiennent : votre code, une dépendance transitive, ou le système de l'image de base.
-6. Séparez les deux périmètres : un scan `vuln-type: library` bloquant (vos dépendances) et un
-   scan `vuln-type: os` non bloquant qui publie un rapport.
-7. Créez un `.trivyignore` avec une CVE, écrite comme le montre la page du support « Une
-   dérogation se justifie et se date ». Relancez, vérifiez que la CVE a quitté le rapport, puis
-   **supprimez** le fichier.
-
-### 3 — Épingler la chaîne (15 min)
-
-8. Le 19 mars 2026, d'après l'avis de sécurité publié par le projet sur GitHub, 76 des 77 tags de
-   `aquasecurity/trivy-action` ont été déplacés vers un commit malveillant qui volait les secrets
-   des workflows. Tout pipeline en `@master` ou `@v0` a exécuté ce code ; le vôtre, épinglé depuis
-   l'étape 1, non. Épinglez maintenant de la même façon, SHA de commit et tag en commentaire,
-   **toutes les actions tierces** de vos workflows (`docker/*`, `dorny/*`…). Les actions publiées
-   par GitHub lui-même (`actions/*`, `github/*`) peuvent rester sur leur tag majeur : leur éditeur
-   est celui de la plateforme qui exécute déjà votre pipeline.
-
-   ```text
-   uses: …@v0.36.0            uses: …@<sha40>  # v0.36.0
-        │                           │
-        ▼                           ▼
-   tag ──► commit A           commit A (le nom EST l'empreinte du contenu)
-   tag ──► commit X  (déplacé par l'attaquant : même nom, autre code)
+   jobs:
+     release:
+       runs-on: ubuntu-latest
+       permissions:
+         contents: write           # créer le tag et la Release
+         pull-requests: write      # tenir la Release PR à jour
+       outputs:
+         release_created: ${{ steps.release.outputs.release_created }}
+         tag_name: ${{ steps.release.outputs.tag_name }}
+       steps:
+         - id: release
+           # action tierce : épinglée par SHA, comme au TP 10 ; elle lit les deux fichiers JSON
+           uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
    ```
 
-9. Activez Dependabot sur les actions : créez `.github/dependabot.yml` avec les écosystèmes
-   `github-actions` et `maven`, en hebdomadaire. Vérifiez qu'une PR arrive ou,
-   à défaut, que l'onglet Insights → Dependency graph le reconnaît.
-10. Relisez vos workflows (`grep -n 'uses:' .github/workflows/*.yml`) : chaque action tierce porte
-    un SHA de 40 caractères et son tag en commentaire ; seules `actions/*` et `github/*` gardent un
-    tag.
+   Les deux `outputs` serviront à l'étape 10 : un autre job y lira si une version vient de sortir,
+   et laquelle.
+4. Copiez ce tableau dans `journal.md`. Il sert aux étapes 4 à 6 : avant chaque fusion, écrivez
+   la version que vous attendez, avec l'heure ; après, la version que la Release PR propose.
 
-### 4 — Le SBOM (10 min)
+   ```markdown
+   | PR fusionnée | Version attendue (heure) | Version proposée |
+   | ------------ | ------------------------ | ---------------- |
+   | `fix: …`     |                          |                  |
+   | `feat: …`    |                          |                  |
+   | `feat!: …`   |                          |                  |
+   ```
 
-11. Ajoutez le plugin CycloneDX au `pom.xml` (`org.cyclonedx:cyclonedx-maven-plugin`, version
-    2.9.3), lié à la phase `package`. Lancez `mvn -B package` et ouvrez `target/bom.json`.
-12. Retrouvez-y `log4j-core` et sa version. Publiez le fichier en
-    artifact **du workflow `ci.yml`** : c'est lui qui lance Maven sur le runner. Le workflow d'image
-    construit dans BuildKit et n'a pas de `target/` à publier : l'y brancher donnerait un job rouge
-    à tous les coups. Dans `ci.yml`, publiez-le depuis la seule branche 25 de la matrice
-    (`if: matrix.java == '25'`), pour la même raison qu'au TP 07 : deux artifacts d'un run ne
-    peuvent pas porter le même nom. Le SBOM est produit ici ; le TP 11 l'attache à la release.
-13. Le support dit que le SBOM répond à « qu'y a-t-il dans ce que je livre ? ». Collez dans
-    `journal.md` la ligne `purl` de `log4j-core` dans `bom.json`, notez combien de composants votre
-    livraison contient, et ce qui, dans votre `pom.xml`, en écarte JUnit.
+   Fusionnez une PR intitulée `fix: …`, puis ouvrez la Release PR créée et regardez ce qu'elle
+   modifie. Si `git-cliff` est installé sur votre poste, `git cliff --bumped-version` donne un
+   second avis.
+5. Fusionnez une PR `feat: …` ; la Release PR se met à jour. Remplissez la deuxième ligne.
+6. Fusionnez une PR dont le corps du commit contient `BREAKING CHANGE:` (ou dont le titre porte
+   `feat!:`). Remplissez la troisième ligne.
+7. Regardez maintenant les checks de la Release PR, **sans rien toucher** et sans lire la partie
+   suivante. Notez dans `journal.md`, avec l'heure, combien de checks vous y voyez, et combien vous
+   en attendez si vous la fermez puis la rouvrez vous-même.
+
+### 3 — Publier, et le mur du `GITHUB_TOKEN` (25 min)
+
+Une règle de la plateforme commande la suite : **ce qu'un workflow crée avec le
+`GITHUB_TOKEN` ne déclenche aucun autre workflow.** GitHub l'impose pour qu'un workflow ne puisse
+pas en lancer un autre, qui en relancerait un troisième, sans fin. Deux conséquences ici :
+
+```text
+push sur main ──► release.yml
+                   │
+                   ├─ job release (release-please, avec le GITHUB_TOKEN)
+                   │     ├─ ouvre ou met à jour la Release PR ...... aucun check ne s'y lance
+                   │     └─ Release PR fusionnée : tag vX.Y.Z ..... image.yml ne se réveille pas
+                   │
+                   └─ job image (needs: release, si une version est sortie)
+                         build → smoke test → push ghcr.io/…:X.Y.Z → SBOM attaché
+```
+
+8. Fermez la Release PR, puis rouvrez-la (bouton « Close pull request » puis « Reopen ») : votre
+   geste est un événement humain, il déclenche la CI. Notez le nombre de checks réel à côté de
+   votre prédiction de l'étape 7 : c'est la même note. Fusionnez ensuite en squash.
+
+   > Faites cette réouverture juste avant de fusionner : chaque PR fusionnée sur `main` fait
+   > réécrire la Release PR par release-please, avec le `GITHUB_TOKEN`, et ses checks redeviennent
+   > absents.
+
+9. Vérifiez ce qui est apparu : un tag, une GitHub Release, un `CHANGELOG.md`, et la version du
+   `pom.xml`. Collez dans `journal.md` le nom du tag et les trois premières lignes du CHANGELOG.
+   Allez voir l'onglet Actions : `image.yml` s'est-il lancé sur ce tag ? Notez-le, et le jeton
+   qui a poussé ce tag d'après le schéma ci-dessus.
+10. Ajoutez à `release.yml` un second job `image`, qui ne tourne que si une version vient de
+    sortir :
+
+    ```yaml
+      image:
+        needs: release
+        if: needs.release.outputs.release_created == 'true'
+        runs-on: ubuntu-latest
+        permissions:
+          contents: write           # gh release upload
+          packages: write           # push sur GHCR
+    ```
+
+    Ses étapes sont celles de votre `image.yml` (calcul de `IMAGE` en minuscules, build, smoke
+    test, login, push), avec deux différences : le checkout porte sur
+    `ref: ${{ needs.release.outputs.tag_name }}`, et `docker/metadata-action` produit un tag
+    **sémantique** : `type=semver,pattern={{version}},value=${{ needs.release.outputs.tag_name }}`.
+    Cette copie des étapes de `image.yml` est volontaire : le TP 13, si votre parcours le
+    comporte, la fera disparaître.
+11. Attachez à la Release le SBOM du TP 10, dans le même job : `actions/setup-java@v6` (Temurin
+    25), `mvn -B package -DskipTests`, puis `gh release upload <tag> target/bom.json` avec
+    `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`.
+12. Publiez une **seconde** version : fusionnez une nouvelle PR `fix: …`, rouvrez la Release PR,
+    fusionnez-la. Vérifiez dans Packages que deux images portent chacune sa version, et que le SBOM
+    se télécharge depuis la page de la dernière Release. Le TP 12 a besoin de ces deux images pour
+    faire un retour en arrière.
 
 <details>
-<summary>Indice — l'envoi du rapport SARIF échoue sur « Resource not accessible by integration »</summary>
+<summary>Indice — la Release PR n'apparaît jamais</summary>
 
-`upload-sarif` écrit dans l'onglet Security : le job doit ajouter `security-events: write` à ses
-permissions, à côté de `contents: read` et `packages: write`.
+Quatre causes, dans cet ordre : le job n'a pas `contents: write` et `pull-requests: write` ; les
+Actions n'ont pas le droit de créer des PR (Settings → Actions → General) ; les deux fichiers JSON
+manquent ou sont mal nommés (le log du job le dit) ; ou aucun commit postérieur à `bootstrap-sha`
+ne porte un type que release-please prend en compte (`chore:` ou `ci:` seuls ne déclenchent rien).
 </details>
 
 <details>
-<summary>Indice — Trivy ne trouve rien du tout</summary>
+<summary>Indice — le job <code>image</code> est toujours « skipped »</summary>
 
-Vérifiez que vous scannez bien **l'image construite** (`image-ref`) et non le dépôt (`scan-type:
-fs`). Et que l'image a été chargée dans le démon local (`load: true`) avant l'étape de scan.
+Les sorties d'une action sont des chaînes de caractères. `if: needs.release.outputs.release_created`
+seul fonctionne, mais une comparaison doit se faire avec `'true'`, entre guillemets simples. Et
+vérifiez que le job `release` déclare bien ses `outputs` : sans eux, `needs.release.outputs` est
+vide.
 </details>
+
+### 4 — Sans l'outil (10 min)
+
+13. L'automatisation tombe en panne un vendredi. Produisez une release **à la main** sur une
+    branche d'essai :
+
+    ```bash
+    gh release create v0.0.1-test --generate-notes --target <branche>
+    ```
+
+    Allez voir l'onglet Actions : cette fois, `image.yml` se lance sur le tag, et publie une image
+    `0.0.1-test`. Le tag a été créé avec **votre** jeton d'utilisateur, pas avec le `GITHUB_TOKEN` :
+    c'est le contre-exemple de l'étape 9. Supprimez cette image de Packages après l'étape 14.
+
+14. Collez dans `journal.md` la première section des notes générées, et notez ce que la section la
+    plus récente de votre `CHANGELOG.md`, en tête, porte qu'elles n'ont pas. Supprimez ensuite la
+    release d'essai et son tag (`gh release delete v0.0.1-test --cleanup-tag`).
 
 ## Livrables
 
-- Le dépôt : scan bloquant sur les dépendances, scan OS en rapport, toutes les actions tierces
-  épinglées par SHA, `dependabot.yml`, SBOM produit et publié en artifact.
-- `journal.md`, à la racine du dépôt, quatre notes : les deux lignes de `git ls-remote` et
-  celle du commit (étape 1) ; la ligne de CVE collée et le total (étape 2) ; votre prédiction et
-  ce qui subsiste après correction (étape 5) ; la ligne `purl`, le nombre de composants du SBOM
-  et ce qui écarte JUnit (étape 13).
+- Le dépôt : `release.yml` à deux jobs, **deux** Releases publiées avec leurs tags et leur
+  CHANGELOG, deux images GHCR portant chacune sa version, un SBOM attaché à la dernière Release.
+- `journal.md`, à la racine du dépôt, quatre notes : le tableau des versions (étapes 4 à 6) ; vos
+  deux prédictions de checks (étape 7) et le nombre constaté (étape 8) ; le tag, l'extrait de
+  CHANGELOG, et ce que vous avez noté sur `image.yml` (étape 9) ; les notes générées et l'écart
+  avec le CHANGELOG (étape 14).
 
-**Terminé quand** : le pipeline est vert **après** correction, et qu'un retour à `log4j-core`
-2.14.1, sur une PR que vous ne fusionnez pas, fait repasser le job au rouge avant toute
-publication. Vérifiez-le : c'est la preuve que la barrière refuse.
+**Terminé quand** : une PR `fix:` fusionnée sur `main` fait apparaître une Release PR dont la
+fusion publie une version et une image portant ce numéro, sans qu'aucune version ne soit écrite à
+la main nulle part.
 
 ## Pour aller plus loin (optionnel)
 
-- Comparez le SBOM de CycloneDX avec celui que produit Trivy (`format: cyclonedx`). Que voit l'un
-  que l'autre ignore ?
-- Cherchez la date de publication de la CVE que vous avez corrigée et celle de la version qui la
-  corrige. Combien de temps s'est-il écoulé ?
+- Remplacez release-please par `git-cliff` pour générer le CHANGELOG et comparez les deux sorties
+  sur le même historique.
+- Regardez ce que release-please fait d'un commit `chore(deps):` créé par Dependabot. Est-ce le
+  comportement que vous voulez ?
