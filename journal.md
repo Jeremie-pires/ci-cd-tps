@@ -102,3 +102,6 @@ CVE la plus grave (scan rapport, exit-code 0) :
 total : 6 HIGH/CRITICAL, 3 dans ubuntu 24.04 (libc-bin, libc6, locales) et 3 dans app.jar (log4j-core, 2 CRITICAL + 1 HIGH)
 
 prédiction après log4j 2.26.1 : toujours rouge, les 3 CVE libc de l'image ubuntu restent (le scan bloque sur tout)
+prédiction juste, reste après correction :
+│ libc-bin │ CVE-2026-136270 │ HIGH     │ fixed  │ 2.39-0ubuntu8.12  │ 2.39-0ubuntu8.13 │ The OUTPUT_CHARSET environment variable is not sanitized and │
+libc-bin, libc6, locales = système de l'image de base (ubuntu 24.04), pas mon code ni une dépendance
