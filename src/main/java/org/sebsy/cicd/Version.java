@@ -24,7 +24,7 @@ public record Version(int major, int minor, int patch) implements Comparable<Ver
     Objects.requireNonNull(raw, "raw");
     String stripped = raw.strip();
     String numbers = stripped.startsWith("v") ? stripped.substring(1) : stripped;
-    String[] parts = numbers.split("\\.");
+    String[] parts = numbers.split("\\.", -1);
     if (parts.length != 3) {
       throw new IllegalArgumentException("expected MAJOR.MINOR.PATCH, got: " + raw);
     }

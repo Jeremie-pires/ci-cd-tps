@@ -101,4 +101,10 @@ class VersionTest {
   void bump_rejects_null() {
     assertThrows(NullPointerException.class, () -> Version.parse("1.4.2").bump(null));
   }
+
+  @Test
+  @DisplayName("a trailing dot is rejected")
+  void parse_rejects_trailing_dot() {
+    assertThrows(IllegalArgumentException.class, () -> Version.parse("1.2.3."));
+  }
 }
