@@ -36,19 +36,24 @@ public record Version(int major, int minor, int patch) implements Comparable<Ver
     }
   }
 
-  /** A fix: only the patch moves. */
-  public Version nextPatch() {
-    return new Version(major, minor, patch + 1);
+  /** The kind of change a release carries, as Conventional Commits name it. */
+  public enum Change {
+    /** A fix: only the patch moves. */
+    PATCH,
+    /** A feature: the minor moves and the patch goes back to zero. */
+    MINOR,
+    /** A breaking change: the major moves, minor and patch go back to zero. */
+    MAJOR
   }
 
-  /** A feature: the minor moves and the patch goes back to zero. */
-  public Version nextMinor() {
-    return new Version(major, minor + 1, 0);
-  }
-
-  /** A breaking change: the major moves, minor and patch go back to zero. */
-  public Version nextMajor() {
-    return new Version(major + 1, 0, 0);
+  /** The version that follows this one for the given kind of change. */
+  public Version bump(Change change) {
+    Objects.requireNonNull(change, "change");
+    return switch (change) {
+      case PATCH -> new Version(major, minor, patch + 1);
+      case MINOR -> new Version(major, minor + 1, 0);
+      case MAJOR -> new Version(major + 1, 0, 0);
+    };
   }
 
   @Override
