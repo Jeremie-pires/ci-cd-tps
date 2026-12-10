@@ -50,7 +50,12 @@ public final class App {
     if (raw == null || raw.isBlank()) {
       return DEFAULT_PORT;
     }
-    int port = Integer.parseInt(raw.strip());
+    int port;
+    try {
+      port = Integer.parseInt(raw.strip());
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("PORT must be a number, got: " + raw, e);
+    }
     if (port < 1 || port > MAX_PORT) {
       throw new IllegalArgumentException("PORT must be between 1 and " + MAX_PORT + ", got: " + raw);
     }
