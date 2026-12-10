@@ -18,6 +18,7 @@ public final class App {
 
   private static final Logger LOG = LogManager.getLogger(App.class);
   private static final int DEFAULT_PORT = 8080;
+  private static final int MAX_PORT = 65_535;
 
   private App() {}
 
@@ -49,7 +50,11 @@ public final class App {
     if (raw == null || raw.isBlank()) {
       return DEFAULT_PORT;
     }
-    return Integer.parseInt(raw.strip());
+    int port = Integer.parseInt(raw.strip());
+    if (port < 1 || port > MAX_PORT) {
+      throw new IllegalArgumentException("PORT must be between 1 and " + MAX_PORT + ", got: " + raw);
+    }
+    return port;
   }
 
   /** The jar manifest holds the version; a run from the IDE has none, hence the fallback. */
